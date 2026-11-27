@@ -1,0 +1,9 @@
+SAMPLE_dataset_public/
+data/
+*.pt
+*.pth
+*.npz
+checkpoints/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store

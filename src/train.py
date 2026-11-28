@@ -8,7 +8,7 @@ from torch.utils.data import DataLoader
 
 from .augment import augment_batch
 
-EPOCHS = None
+EPOCHS = 30
 LR = 1e-3
 BATCH_SIZE = 32
 WEIGHT_DECAY = 1e-4
@@ -33,8 +33,6 @@ def train(model, train_set, augment: bool = False, seed: int = 0, input_filter=N
     input_filter preserves batch shape and dtype and may return signed values.
     """
     set_seed(seed)
-    if EPOCHS is None:
-        raise ValueError("Set EPOCHS before training.")
 
     loader = DataLoader(
         train_set,

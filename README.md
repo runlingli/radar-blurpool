@@ -11,7 +11,7 @@ Open the numbered notebooks in Google Colab and select a GPU runtime. The pilot 
 | Notebook | Owner | Status |
 | --- | --- | --- |
 | `01-epoch-pilot.ipynb` | Person 1 | Runnable pilot: choose EPOCHS |
-| `02-baseline.ipynb` | Person 1 | Planned |
+| `02-baseline.ipynb` | Person 1 | Done |
 
 Use a number and topic, for example `02-baseline.ipynb`. Each notebook has one owner. Put reusable code in `src/`.
 

@@ -6,6 +6,8 @@ import torch
 from torch import nn
 from torch.utils.data import DataLoader
 
+from .augment import augment_batch
+
 EPOCHS = 30
 LR = 1e-3
 BATCH_SIZE = 32
@@ -29,9 +31,9 @@ def train(model, train_set, augment: bool = False, seed: int = 0, input_filter=N
 
     Samples contain float32 images [1, H, W] in [0, 1] and int64 labels 0–9.
     input_filter preserves batch shape and dtype and may return signed values.
+    augment=True randomly shifts each training image and adds noise
+    (src/augment.py) before input_filter runs. Evaluation is never augmented.
     """
-    if augment:
-        raise NotImplementedError("Augmentation is not implemented.")
     set_seed(seed)
 
     loader = DataLoader(
@@ -43,6 +45,9 @@ def train(model, train_set, augment: bool = False, seed: int = 0, input_filter=N
     )
     device = torch.device("cuda" if torch.cuda.is_available() else "cpu")
     model = model.to(device)
+    # A separate generator for augmentation keeps the batch order identical to
+    # the matching augment=False run with the same seed.
+    aug_generator = torch.Generator(device=device).manual_seed(seed) if augment else None
     optimizer = torch.optim.Adam(model.parameters(), lr=LR, weight_decay=WEIGHT_DECAY)
     scheduler = torch.optim.lr_scheduler.CosineAnnealingLR(optimizer, T_max=EPOCHS)
     criterion = nn.CrossEntropyLoss()
@@ -53,6 +58,8 @@ def train(model, train_set, augment: bool = False, seed: int = 0, input_filter=N
         total_loss = 0.0
         for images, labels in loader:
             images, labels = images.to(device), labels.to(device)
+            if augment:
+                images = augment_batch(images, aug_generator)
             if input_filter is not None:
                 images = input_filter(images)
 

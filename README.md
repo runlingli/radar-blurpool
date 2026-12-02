@@ -13,7 +13,7 @@ Open the numbered notebooks in Google Colab and select a GPU runtime. The pilot 
 | `01-epoch-pilot.ipynb` | Person 1 | Runnable pilot: choose EPOCHS |
 | `02-baseline.ipynb` | Person 1 | Done |
 | `03-model-variants.ipynb` | Person 2 | Ready to run: 25-run grid |
-| `04-frequency-analysis.ipynb` | Person 3 | In progress: setup, FFT comparison, and filters |
+| `04-frequency-analysis.ipynb` | Person 3 | In progress: filtered model evaluation |
 
 ## Models
 

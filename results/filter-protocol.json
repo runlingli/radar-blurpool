@@ -1,0 +1,35 @@
+{
+  "images": "5721d7e000b3f7a1e148cba723f126bdce2db36e5822f55d52957ef29e53403b",
+  "labels": "bec1628c8384f14962ed7a8b47ba220edcec28ada6ff6141f840be305c6517ae",
+  "source": {
+    "data.py": "f79d049a78284bccfc044d2025b4a31a75dd4f4f28601d27103dcab52e41d6fc",
+    "models.py": "dfc41744589f73381cbb2a86b998f4bccf9cf604f72571a0542f49c34cbc9a16",
+    "train.py": "8587c3e5280afc38433133e479240f9fe7067f57bd99859a4003cf9564e57508",
+    "filters.py": "98a1f4a580e2d80097bc3736b2af1c5468859e7c6e7129a0b3b2c416cf74d813"
+  },
+  "checkpoints": {
+    "plain-aug0-s0.pt": "0b542265f65a26f1f15820dc5a990a519c9049de8c78105224143cf24aad5e16",
+    "plain-aug0-s1.pt": "3c502c18a6d8c79ae7b83298b5984801714a53b838cf842a7957f1329b354f88",
+    "plain-aug0-s2.pt": "4e46b6b66c900c4a12a8ac17877662dc13fab922b9cd13e622913a0cc4969ed5",
+    "plain-aug0-s3.pt": "66959697f8fecd9e028c9ec20a2b5d3fc9baaabe90a44a550218d99024052e2e",
+    "plain-aug0-s4.pt": "85cdf69a6033faf23fbf04e6859b5ae3db51c6a9e251c63bb503c0471b386f3e",
+    "blurinput-aug0-s0.pt": "957306083b855a89ff1cfd562d6d37a608fd5dfee752f1d89b58959cac9da12e",
+    "blurinput-aug0-s1.pt": "e4d86e85d299592cf4da06474e4c9cf3d7bf752e7513f3d39401229d31eeeb52",
+    "blurinput-aug0-s2.pt": "d964dc244f6f1868dffd8b35f9aa10da830663a88decf80e2a65323dfe95e56b",
+    "blurinput-aug0-s3.pt": "1c4b65ea0d260cee4d2dea589bf2291a3715edc1006a8168759ce97ca0979dfb",
+    "blurinput-aug0-s4.pt": "7273ae2854c587cd5202fc3b2d93b2e132a418ed1cac5b6b8ec58f6387ad0a70",
+    "blurpool-aug0-s0.pt": "48dafe2acc6d3f7b01e8f6dc485801807cc3a919887746a574e230c0c351f3d2",
+    "blurpool-aug0-s1.pt": "1f6d8275edf53cdf3226c79bc7ee0ba8bfe81ad37e2fdce0e1ff31b0494cc8a2",
+    "blurpool-aug0-s2.pt": "ef6a33486b55ee2655d9c2db60c852a5f43a86aea3f6159bce02a49232687a22",
+    "blurpool-aug0-s3.pt": "8bcab1c8168532eaf2b5d99be2850d3eed44fe3d4396e7965c5ebb9dc0680dae",
+    "blurpool-aug0-s4.pt": "5d37af42477777bff5fa797f8b2f8b726fde83d014d8d62e227a8542314493d4"
+  },
+  "sigmas": [
+    0.5,
+    1.0,
+    2.0
+  ],
+  "torch": "2.15.0",
+  "domain": "real17",
+  "augment": 0
+}

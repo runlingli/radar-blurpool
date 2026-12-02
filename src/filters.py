@@ -5,7 +5,7 @@ from torchvision.transforms.functional import gaussian_blur
 
 
 def lowpass(x, sigma: float):
-    """Gaussian blur of float32 [N, 1, H, W] images; sigma is in pixels."""
+    """Gaussian blur of float32 [N, 1, H, W] images. Sigma is in pixels."""
     if x.ndim != 4 or x.shape[1] != 1 or x.dtype != torch.float32:
         raise ValueError("Expected float32 images with shape [N, 1, H, W].")
     if not math.isfinite(sigma) or sigma < 0:

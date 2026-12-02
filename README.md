@@ -13,7 +13,7 @@ Open the numbered notebooks in Google Colab and select a GPU runtime. The pilot 
 | `01-epoch-pilot.ipynb` | Person 1 | Runnable pilot: choose EPOCHS |
 | `02-baseline.ipynb` | Person 1 | Done |
 | `03-model-variants.ipynb` | Person 2 | Ready to run: 25-run grid |
-| `04-frequency-analysis.ipynb` | Person 3 | In progress: filtered model evaluation |
+| `04-frequency-analysis.ipynb` | Person 3 | Complete: frequency analysis, filter sensitivity, and confusion matrices |
 
 ## Models
 
@@ -22,3 +22,20 @@ Open the numbered notebooks in Google Colab and select a GPU runtime. The pilot 
 Use a number and topic, for example `02-baseline.ipynb`. Each notebook has one owner. Put reusable code in `src/`.
 
 Under `results/`, use `runs-baseline.csv`, `runs-grid.csv`, or `runs-filter.csv`. Save report plots as PNGs with `savefig` under `results/figures/`. After a Colab run, download the results CSV and commit it locally.
+
+## Person 3 notebook
+
+`04-frequency-analysis.ipynb` includes the executed tables and all four analysis
+figures. To run it locally, install `requirements.txt` and open it from the repo
+or `notebooks/` folder. Put SAMPLE decibel images under
+`data/SAMPLE_dataset_public/png_images/decibel/` and extract the checkpoint
+archive under `checkpoints/ECS174_radar_runs/`. Edit the two paths in the first
+cell if your files are elsewhere. In Colab, clone the repo and set `repo_dir`
+to that checkout before using the data paths appropriate to your runtime.
+
+The main experiment uses the three unaugmented models, five seeds, and seven
+input versions on real 17° data (105 evaluations). `results/runs-filter.csv`
+contains fractional accuracies. `results/filter-summary.csv` uses percentages
+and percentage-point changes. Prediction caches are local and ignored by Git.
+Missing caches are recomputed. Set `resume = False` to start a fresh run, such
+as after changing the environment. No cells train models or write to Drive.

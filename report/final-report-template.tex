@@ -3,7 +3,7 @@
 % Compile twice with pdfLaTeX to resolve citations and table references.
 % The bibliography is built in, so this file can be shared on its own.
 
-\documentclass[11pt,letterpaper]{article}
+\documentclass[12pt,letterpaper]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
@@ -11,7 +11,7 @@
 
 \title{[Project Title]}
 % Add or remove names using \and to match your team.
-\author{{[Full Name of Team Member 1]} \\
+\author{{Runling Li} \\
         {[Full Name of Team Member 2]} \\
         {[Full Name of Team Member 3]}}
 
@@ -30,35 +30,37 @@ accomplish.]
 method, baseline, or evaluation, and describe how your project relates to it. It is better to cite \textit{less} works you actually understand, than submit a slop grenade of citations. FYI, many concepts in class can be traced back to papers and cited. ]
 
 \section{Method}
-[Describe your approach from input to output. Explain the main steps,
-including the model or algorithm and its training objective, where
-applicable. Justify your major design choices. Add equations or a diagram
-if they help a reader understand the method.]
+We trained a ResNet model from scratch for SAR image classification. ResNet was chosen as our model architecture because residual connections help gradients propagate through multiple convolutional layers. A residual block adds the input $x$ to the output of the convolutional branch $F(x)$ before applying ReLU:
+\[
+    y = \mathrm{ReLU}\bigl(F(x) + x\bigr).
+\]
+
+We chose ResNet-18 because it is relatively small and easy to train on our dataset. We changed the default number of input channels in ResNet-18 from 3 to 1 to accommodate our grayscale input shape of $[1, 128, 128]$. The input then passes through an initial convolution and max-pooling layer, followed by four residual stages, each containing two residual units. Global average pooling reduces the final feature maps to a 512-dimensional vector, and a linear classifier outputs 10 logits. The logit with highest value is the predicted class. We used cross-entropy loss to penalize predictions that assigned a low probability to the correct category. For an image \(x\) with true class \(c\), the loss is
+\[
+    \mathcal{L}(x,c) = -\log p_c(x).
+\]
+
+We trained the model on simulated images taken at elevation angles of 14 to 16 degrees and tested on both simulated and real images taken at 17 degrees. We trained different versions of the model and compared their results, including the plain CNN, a CNN with low-pass filtering before each downsampling step, and the plain CNN with blurred input images. Each version was trained with and without data augmentation using random shifts and added noise. We also applied low-pass and high-pass filters to the real test images at several filtering strengths and evaluated the models trained without augmentation. This helped us examine how sensitive the models were to changes in frequency content and explore possible explanations for the drop from simulated to real images.
+
+The models were trained on Colab using a free T4 GPU.
 
 \section{Experiments and Results}
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.8\textwidth]{../results/figures/sample-decibel-pairs-17deg.png}
-    \caption{Demo figure so you know how to add them.}
-    \label{fig:example}
-\end{figure}
 \subsection{Dataset and Preparation}
-[Identify and cite the dataset. Describe its size, inputs, and target labels
-where applicable. Explain any cleaning, preprocessing, or augmentation.
-Report the sizes of the training, validation, and test sets and how you
-created them, or describe the evaluation protocol you used. Explain any
-steps you took to prevent data leakage, such as fitting preprocessing
-parameters on the training set only.]
+We used the public SAMPLE dataset~\cite{dataset}, which is available on GitHub. It has 1,345 real and 1,345 simulated grayscale SAR images of 10 vehicle types (labels: \texttt{2s1}, \texttt{bmp2}, \texttt{btr70}, \texttt{m1}, \texttt{m2}, \texttt{m35}, \texttt{m548}, \texttt{m60}, \texttt{t72}, and \texttt{zsu23}). For each real image, the dataset has a simulated image from the same angle. The public release covers azimuth angles from $10^\circ$ to $80^\circ$. We used the decibel PNGs and divided the pixel values by 255 to scale them to $[0, 1]$.
+
+Following the split used by Inkawhich et al. in \emph{Bridging a Gap in SAR-ATR: Training on Fully Synthetic and Testing on Measured Data}~\cite{prior-work}, we trained on the 806 simulated images taken at $14^\circ$ to $16^\circ$ elevation and tested on two sets at $17^\circ$ elevation, one with 539 real images and one with 539 simulated images.
 
 \subsection{Experimental Setup and Implementation}
-[Describe the baselines and how you selected the final model. Report
-relevant settings, such as the optimizer, learning rate, batch size,
-number of epochs, and random seed. Cite existing code you used
-\cite{existing-code}, give its version or commit where available, and
-explain what your team reused, modified, or implemented.]
+In this experiment, we used the ResNet-18 implementation from TorchVision~\cite{resnet-implementation}. The default first convolutional layer has three input channels, but our grayscale images have only one channel. Therefore, we replaced the first convolutional layer with one that takes a single channel and kept its other settings the same. We also changed the final layer to output 10 classes and trained the model from scratch.
+
+We trained the baseline on a T4 GPU in Google Colab. The basic training setting includes cross-entropy loss, the Adam optimizer, and a batch size of 32. We set the initial learning rate to \(10^{-3}\) and the weight decay to \(10^{-4}\). We used cosine annealing to decrease the learning rate to zero by the end of each run.
+
+To choose the number of epochs, we kept 15\% of the simulated training images for validation. In the validation dataset, the proportion of each class is approximately preserved. We ran three separate trials for 30, 60, and 100 epochs, all with seed 0. The validation accuracy was 100\% for all three trials. Therefore, we chose 30 epochs for the baseline.
+
+We then trained the baseline on the full simulated training set without data augmentation. We ran it five times with seeds 0 through 4. After the last epoch of each run, we evaluated the model on both the simulated and real test sets.
 
 \subsection{Results}
-[Define your evaluation metrics and explain why they suit the task.
+[Define any additional evaluation metrics and explain why they suit the task.
 Replace the example rows and metric headings in Table~\ref{tab:results}
 with your own, and identify the evaluation split. Compare your method to
 the baseline and explain what the results show. Discuss notable errors
@@ -81,35 +83,53 @@ or limitations where supported by the evidence.] You can also refer to Figure \r
 \section{Team Member Contributions [not counted in the page budget]}
 % List every team member using the same full name as in the author line.
 \begin{description}
-  \item[{[Full Name of Team Member 1]}] [Describe this member's specific contributions.]
+  \item[{[Runling Li]}]
+    \leavevmode\newline
+    \begin{itemize}
+      \item Downloaded SAMPLE from GitHub, loaded the decibel images, and set up the training and test splits. Prepared the paired sample figure.
+      \item Set up the repository and experiment scaffold, and wrote train and evaluate functions with seed control.
+      \item Ran the epoch pilot and trained the plain ResNet-18 baseline from scratch in Colab across five seeds, using single-channel inputs.
+      \item Reported baseline accuracy on both test sets and calculated the sim-to-real gap. Logged each run in the baseline notebook and results CSV.
+    \end{itemize}
   \item[{[Full Name of Team Member 2]}] [Describe this member's specific contributions.]
   \item[{[Full Name of Team Member 3]}] [Describe this member's specific contributions.]
   \item[Shared responsibilities] [Identify work done jointly and who participated.]
 \end{description}
 
 \subsection{External Code and AI Tool Use}
-[List and cite each external code source or AI tool used in the project.
-For GitHub code or other external code, identify the repository and
-version or commit if available, and explain what you reused or modified
-\cite{existing-code}. For each AI tool, give its name and model or version
+We used TorchVision's ResNet-18 implementation~\cite{resnet-implementation}. We adapted the first convolutional layer for grayscale images and set the final layer to output 10 classes.
+
+[For each AI tool, give its name and model or version
 if known, and describe the specific tasks it supported
 \cite{ai-tool}. Examples include outlining, drafting, or editing the
 report, writing or debugging code, and interpreting results. If a tool
 supported several tasks, describe each use. If your team used no external
 code or AI tools, state that explicitly.]
 
+Before training, Runling used ChatGPT to read the reference paper and to ask questions about unfamiliar concepts. During training, while writing the notebook, Runling used ChatGPT to write code that cloned our GitHub repository into Colab and downloaded the SAMPLE dataset from GitHub. ChatGPT also helped write code to save the results to CSV files. While Runling was writing the report, ChatGPT read the draft, suggested revisions, and answered questions about LaTeX formatting.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=0.8\textwidth]{../results/figures/sample-decibel-pairs-17deg.png}
+    \caption{Demo figure so you know how to add them.}
+    \label{fig:example}
+\end{figure}
+
 % Replace the sample entries with actual sources and add entries as needed.
 % Use \cite{key} wherever you discuss a source.
 \begin{thebibliography}{9}
   \bibitem{prior-work}
-  [Author names]. [Paper title]. \emph{[Venue]}, [year]. [DOI or URL].
+  Inkawhich, Nathan, et al. ``Bridging a Gap in SAR-ATR: Training on Fully Synthetic and Testing on Measured Data.'' IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, vol. 14, 2021, pp. 2942--55. \url{https://doi.org/10.1109/JSTARS.2021.3059991}.
 
-  \bibitem{existing-code}
-  [Author or organization]. \emph{[Software or repository name]}.
-  [Version or commit], [year]. [Repository URL].
+  \bibitem{dataset}
+  Lewis, Benjamin, et al. ``A SAR Dataset for ATR Development: The Synthetic and Measured Paired Labeled Experiment (SAMPLE).'' Algorithms for Synthetic Aperture Radar Imagery XXVI, edited by Edmund Zelnio and Frederick D. Garber, SPIE, 2019-5-14, p. 17. \url{https://doi.org/10.1117/12.2523460}.
+
+  \bibitem{resnet-implementation}
+  PyTorch Contributors. \emph{TorchVision: ResNet implementation}.
+  \url{https://github.com/pytorch/vision/blob/main/torchvision/models/resnet.py}.
   \bibitem{ai-tool}
-  [Provider]. \emph{[AI tool or model name]}. [Version if known],
-  [date accessed]. [Tool or documentation URL].
+  OpenAI. \emph{ChatGPT (GPT-6.2 Sol)}. December 3, 2026.
+  \url{https://openai.com}.
 \end{thebibliography}
 
 \end{document}

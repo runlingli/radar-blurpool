@@ -8,6 +8,7 @@
 \usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
 \usepackage{graphicx}
+\usepackage{float}
 \usepackage{caption}
 \captionsetup[figure]{justification=centering,singlelinecheck=false}
 
@@ -69,39 +70,17 @@ We compared the frequency content of the 539 simulated and 539 real test images 
 We used three models: plain, blurred-input, and BlurPool, each trained without data augmentation across five seeds. Each model and seed combination was tested under seven input conditions: original images, three Gaussian blur strengths, and three high-pass versions. High-pass images were obtained by subtracting the blurred image from the original while retaining negative values. This produced 105 evaluations without additional training.
 
 \subsection{Results}
-[Define any additional evaluation metrics and explain why they suit the task.
-Replace the example rows and metric headings in Table~\ref{tab:results}
-with your own, and identify the evaluation split. Compare your method to
-the baseline and explain what the results show. Discuss notable errors
-or limitations where supported by the evidence.] You can also refer to Figure \ref{fig:example} like this.
-
-\begin{table}[htbp]
-  \centering
-  \caption{Performance on the [evaluation split]. Higher is better for the example metrics.}
-  \label{tab:results}
-  \begin{tabular}{lcc}
-    \toprule
-    Method & Accuracy (\%) & Macro F1 \\
-    \midrule
-    {[Baseline]} & [value] & [value] \\
-    {[Project method]} & [value] & [value] \\
-    \bottomrule
-  \end{tabular}
-\end{table}
 
 \noindent\textbf{Frequency Distribution Between Simulated and Real Images}
 
 We used FFTs to compare broad structures and fine details in both
 datasets through absolute power and normalized frequency curves.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]
         {../results/figures/frequency_comparison.png}
-    \caption{Frequency comparison of simulated and real images.
-    The left panel shows absolute radial power, and the right shows
-    normalized spectral shape. Shading represents the middle 50\%
-    of image values.}
+    \caption{Frequency spectra of simulated and real images.}
     \label{fig:frequency}
 \end{figure}
 
@@ -118,14 +97,11 @@ rather than twice as much absolute high-frequency power.
 We evaluated three unaugmented models across five seeds on original,
 low-pass, and high-pass real images, completing 105 evaluations.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]
         {../results/figures/filter_sensitivity.png}
-    \caption{Real-image accuracy under low-pass and high-pass filtering.
-    Points show mean accuracy across five seeds, and error bars show
-    sample standard deviation. Dotted lines indicate unfiltered
-    accuracy in the high-pass panel.}
+    \caption{Model accuracy under filtering across five seeds.}
     \label{fig:sensitivity}
 \end{figure}
 
@@ -133,7 +109,7 @@ Figure~\ref{fig:sensitivity} shows that mild blur produced small average
 gains of 0.85 percentage points for plain and 1.04 for BlurPool.
 However, these gains varied across seeds. Strong blur reduced mean
 accuracy to 25.42\% for plain, 30.69\% for blurred-input, and 15.29\%
-for BlurPool.
+for BlurPool. The error bars show sample standard deviation across five seeds.
 
 High-pass accuracy remained near 10\% for all models. These signed
 residual images differed substantially from the training inputs,
@@ -149,13 +125,11 @@ advantage for BlurPool.
 We combined unfiltered predictions across five seeds and normalized
 each confusion-matrix row to show how each true class was classified.
 
-\begin{figure}[htbp]
+\begin{figure}[H]
     \centering
     \includegraphics[width=\linewidth]
         {../results/figures/confusion_matrices.png}
-    \caption{Unfiltered confusion matrices across five seeds.
-    Rows represent true classes, and columns represent predicted
-    classes. Each row is normalized to sum to one.}
+    \caption{Row-normalized confusion matrices across five seeds.}
     \label{fig:confusion}
 \end{figure}
 

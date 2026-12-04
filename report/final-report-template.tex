@@ -3,7 +3,7 @@
 % Compile twice with pdfLaTeX to resolve citations and table references.
 % The bibliography is built in, so this file can be shared on its own.
 
-\documentclass[12pt,letterpaper]{article}
+\documentclass[10pt,letterpaper]{article}
 \usepackage[margin=1in]{geometry}
 \usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
@@ -12,25 +12,29 @@
 \usepackage{caption}
 \captionsetup[figure]{justification=centering,singlelinecheck=false}
 
-\title{[Project Title]}
+\title{How Does Blur Affect the Sim-to-Real Gap in Radar Image Classification?}
 % Add or remove names using \and to match your team.
 \author{{Runling Li} \\
         {Hiral Arora} \\
-        {[Full Name of Team Member 3]}}
+        {Atin Kumar Singh}}
 
 
 \begin{document}
 \maketitle
 
 \section{Introduction}
-[State the machine learning problem, including what the model predicts or
-produces. Explain why the problem matters and what your project aims to
-accomplish.]
+Synthetic aperture radar (SAR) images the ground from aircraft and satellites, at night and through clouds. Classifying vehicles in these images takes a lot of labeled real SAR data, and that data is expensive to collect. Simulated images are cheap, so a natural option is to train on simulated images and test on real ones. However, models trained this way do much worse on real images. Our baseline ResNet-18 scored 99.8\% on simulated test images but only 46.2\% on real ones. We call this 53.5-point drop the sim-to-real gap.
+
+Our starting idea was that the network picks up fine detail the simulator gets wrong. ResNet-18 downsamples five times with stride 2, keeping every other pixel in each direction. Detail finer than the new grid gets aliased into coarser patterns. Zhang~\cite{blurpool} fixed this aliasing in CNNs by blurring before every downsampling step. If aliased fine detail is what separates simulated and real images for the network, anti-aliasing should shrink the gap.
+
+We compared a plain ResNet-18, an anti-aliased one using BlurPool~\cite{blurpool}, and one that blurs only its input, each with and without data augmentation over five seeds. We also compared the frequency content of the two image sources and tested the models on filtered real images. Anti-aliasing did not close the gap. BlurPool lowered real accuracy to 32.4\%, blurring the input made no difference, and augmentation dropped every model to about 19\%. The two image sources differ most at low frequencies, so the gap looks like a broad mismatch rather than an aliasing problem.
 
 \section{Related Work}
-[Summarize the findings or methods of relevant prior research
-\cite{prior-work}. Explain how that research informed your choice of
-method, baseline, or evaluation, and describe how your project relates to it. It is better to cite \textit{less} works you actually understand, than submit a slop grenade of citations. FYI, many concepts in class can be traced back to papers and cited. ]
+SAMPLE~\cite{dataset} pairs each real SAR image of a vehicle with a simulated image rendered at the same angle. Inkawhich et al.~\cite{prior-work} trained only on its simulated images and reached over 95\% accuracy on the real ones by combining data augmentation, model and loss changes, and ensembling. We used their train and test split. Our setup is much simpler, and instead of matching their accuracy we test one possible cause of the gap.
+
+Liao et al.~\cite{liao} measured the spectra of SAMPLE images. Simulated images had extra power at low and lower-middle spatial frequencies, up to 2.2 times the real images' power near 0.035 cycles per pixel. They then built a translation model that reduces this gap. Our own frequency comparison found the same pattern.
+
+Zhang~\cite{blurpool} showed that strided convolution and pooling break shift invariance in standard CNNs, since a one-pixel shift of the input can change the output. His BlurPool layer applies a fixed low-pass filter before each subsampling step. On ImageNet it made common architectures more shift invariant and more accurate. We test whether the same fix helps when the training and test images come from different sources.
 
 \section{Method}
 We trained a ResNet model from scratch for SAR image classification. ResNet was chosen as our model architecture because residual connections help gradients propagate through multiple convolutional layers. A residual block adds the input $x$ to the output of the convolutional branch $F(x)$ before applying ReLU:
@@ -63,6 +67,15 @@ To choose the number of epochs, we kept 15\% of the simulated training images fo
 We then trained the baseline on the full simulated training set without data augmentation. We ran it five times with seeds 0 through 4. After the last epoch of each run, we evaluated the model on both the simulated and real test sets.
 
 \par\vspace{\baselineskip}
+\noindent\textbf{Model Variants and Augmentation}
+\par\vspace{\baselineskip}
+The anti-aliased model follows Zhang~\cite{blurpool}. Each stride-2 step in ResNet-18 becomes a stride-1 step followed by a fixed $3\times3$ blur and stride-2 subsampling. This covers the stem convolution, the max pool, the first convolution of stages 2 to 4, and their $1\times1$ shortcuts. The kernel is the outer product of $[1,2,1]$ with itself divided by 16, with reflect padding. The blur has no trainable weights, so all three models have exactly 11,175,370 trainable parameters and the same feature map sizes (Figure~\ref{fig:variants}).
+
+The blurred-input model applies the same filter once to the input at stride 1, then runs the plain network. If BlurPool helped only by smoothing the image, this control should help just as much. As a sanity check, one-pixel stripes passed through plain stride-2 subsampling come out solid black, or solid white after a one-pixel shift. Through BlurPool they come out 0.5 gray both times (Figure~\ref{fig:stripes}).
+
+Augmentation shifts each training image by up to 8 pixels in each direction with reflected edges, then adds Gaussian noise with standard deviation 0.05 and clips to $[0,1]$. It uses its own seeded generator, so batch order matches the unaugmented run with the same seed. We trained all six setups with seeds 0 to 4 and the baseline's settings. Plain without augmentation is the baseline, so 25 runs were new. Runs with the same seed start from the same weights, so we use paired t-tests across seeds, plus Welch's t-test as a check that does not rely on pairing.
+
+\par\vspace{\baselineskip}
 \noindent\textbf{Frequency Analysis and Filtering Experiments}
 \par\vspace{\baselineskip}
 We compared the frequency content of the 539 simulated and 539 real test images at $17^\circ$ elevation. For each image, we subtracted its mean brightness and applied a Hann window to reduce boundary effects before calculating the 2D FFT. We then averaged power within radial frequency bins to compare broad structures and fine details. Each vehicle class received equal weight. We examined both absolute power and normalized curves to compare their frequency balance.
@@ -71,18 +84,38 @@ We used three models: plain, blurred-input, and BlurPool, each trained without d
 
 \subsection{Results}
 
+\noindent\textbf{Model Variants and Augmentation}
+
+Table~\ref{tab:grid} and Figure~\ref{fig:grid} show all six setups. Each averaged at least 99.1\% on simulated test images, so the differences only show up on real images.
+
+BlurPool made the gap wider. Real accuracy fell from 46.2\% to 32.4\%, and the gap grew from 53.5 to 66.8 points. The drop is large but only significant under Welch's test ($p = 0.023$, paired $p = 0.063$). Blurring the input changed real accuracy by just 2.5 points (paired $p = 0.67$). Augmentation hurt the most. It cut real accuracy to about 19\% for all three models, against 10\% for random guessing ($p \le 0.02$ under both tests). Seeds also mattered a lot. The plain model's real accuracy ranged from 33.8\% to 57.9\%, so one run per setup would not have been enough.
+
+\begin{table}[H]
+  \centering
+  \caption{Accuracy on the $17^\circ$ test sets in percent, mean $\pm$ standard deviation over five seeds. The gap is simulated minus real accuracy. The plain model without augmentation is the baseline.}
+  \label{tab:grid}
+  \begin{tabular}{llccc}
+    \toprule
+    Model & Augmented & Simulated & Real & Gap \\
+    \midrule
+    Plain         & No  & 99.8 $\pm$ 0.2 & 46.2 $\pm$ 9.1  & 53.5 $\pm$ 9.0 \\
+    BlurPool      & No  & 99.1 $\pm$ 1.1 & 32.4 $\pm$ 4.5  & 66.8 $\pm$ 4.1 \\
+    Blurred input & No  & 99.8 $\pm$ 0.1 & 48.8 $\pm$ 13.9 & 51.1 $\pm$ 13.8 \\
+    \midrule
+    Plain         & Yes & 99.3 $\pm$ 0.7 & 18.7 $\pm$ 3.7  & 80.6 $\pm$ 4.3 \\
+    BlurPool      & Yes & 99.4 $\pm$ 0.8 & 20.0 $\pm$ 4.0  & 79.3 $\pm$ 4.0 \\
+    Blurred input & Yes & 99.7 $\pm$ 0.2 & 19.1 $\pm$ 5.9  & 80.6 $\pm$ 5.9 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+These results do not support the aliasing idea. Our best explanation is an untested hypothesis. BlurPool blurs at all five downsampling steps and the noise covers every pixel, so both make fine detail less useful. A single $3\times3$ input blur is much milder. With less fine detail, the model may lean on coarse cues, and those are where the two sources differ most. Real test images are brighter on average (mean pixel 0.62 against 0.49 for simulated training images), and the largest spectral difference is at low frequencies (Figure~\ref{fig:frequency}). Since our augmentation applies the shift and noise together, we cannot say which one caused the drop.
+
+\par\medskip
 \noindent\textbf{Frequency Distribution Between Simulated and Real Images}
 
 We used FFTs to compare broad structures and fine details in both
 datasets through absolute power and normalized frequency curves.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]
-        {../results/figures/frequency_comparison.png}
-    \caption{Frequency spectra of simulated and real images.}
-    \label{fig:frequency}
-\end{figure}
 
 Figure~\ref{fig:frequency} shows that real images had roughly half
 the simulated images' low-frequency power. Their absolute middle-
@@ -96,14 +129,6 @@ rather than twice as much absolute high-frequency power.
 
 We evaluated three unaugmented models across five seeds on original,
 low-pass, and high-pass real images, completing 105 evaluations.
-
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]
-        {../results/figures/filter_sensitivity.png}
-    \caption{Model accuracy under filtering across five seeds.}
-    \label{fig:sensitivity}
-\end{figure}
 
 Figure~\ref{fig:sensitivity} shows that mild blur produced small average
 gains of 0.85 percentage points for plain and 1.04 for BlurPool.
@@ -125,14 +150,6 @@ advantage for BlurPool.
 We combined unfiltered predictions across five seeds and normalized
 each confusion-matrix row to show how each true class was classified.
 
-\begin{figure}[H]
-    \centering
-    \includegraphics[width=\linewidth]
-        {../results/figures/confusion_matrices.png}
-    \caption{Row-normalized confusion matrices across five seeds.}
-    \label{fig:confusion}
-\end{figure}
-
 Figure~\ref{fig:confusion} shows nearly perfect simulated classification
 for the plain model, but substantial class confusion on real images.
 Across seeds, 54.83\% of predictions for true \texttt{zsu23} images
@@ -151,6 +168,60 @@ Our results showed that doing well on simulated images did not guarantee good pe
 Our next step would be to train and test a model on high-pass images to determine whether the poor performance is a result of the residual information in the image or because the model is not used to dealing with the filtered images. Another step could be to conduct the filtering experiment on the artificial images.
 
 Another thing we want to do is to incorporate both high and low-pass images as an augmentation process to test its effects on transfer performance compared to the un-augmented and blurred input models.
+
+\clearpage
+% Figures sit after page 4 so they do not count toward the page limit.
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/model-variants.pdf}
+    \caption{The three models. Blue boxes are where blur is added. (a) Plain ResNet-18 downsamples five times with stride 2. (b) BlurPool turns each stride-2 step into a stride-1 step, then blurs and keeps every other pixel. (c) The blurred-input model blurs the image once and leaves the plain network unchanged.}
+    \label{fig:variants}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.8\linewidth]{figures/blurpool-stripes.png}
+    \caption{Stripe test. Keeping every other pixel turns one-pixel stripes solid black, and a one-pixel shift turns the output solid white. BlurPool outputs 0.5 gray both times.}
+    \label{fig:stripes}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=0.75\linewidth]{figures/grid-real17.png}
+    \caption{Real $17^\circ$ accuracy for each setup. Bars show the mean over five seeds, error bars the standard deviation, and dots the individual seeds.}
+    \label{fig:grid}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {figures/frequency_comparison.png}
+    \caption{Frequency spectra of simulated and real images.}
+    \label{fig:frequency}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {figures/filter_sensitivity.png}
+    \caption{Model accuracy under filtering across five seeds.}
+    \label{fig:sensitivity}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]
+        {figures/confusion_matrices.png}
+    \caption{Row-normalized confusion matrices across five seeds.}
+    \label{fig:confusion}
+\end{figure}
+
+\begin{figure}[H]
+    \centering
+    \includegraphics[width=\linewidth]{figures/sample-decibel-pairs-17deg.png}
+    \caption{Real (top) and simulated (bottom) SAMPLE images of each class at $17^\circ$ elevation.}
+    \label{fig:example}
+\end{figure}
 
 \section{Team Member Contributions [not counted in the page budget]}
 % List every team member using the same full name as in the author line.
@@ -171,28 +242,21 @@ Another thing we want to do is to incorporate both high and low-pass images as a
       \item Evaluated the plain, blurred-input, and BlurPool models across five seeds under seven input conditions, completing 105 evaluations. Saved the results and plotted accuracy against filter strength.
       \item Created confusion matrices to examine class-level errors.
     \end{itemize}
-  \item[{[Full Name of Team Member 3]}] [Describe this member's specific contributions.]
-  \item[Shared responsibilities] [Identify work done jointly and who participated.]
+  \item[Atin Kumar Singh]
+    \leavevmode\newline
+    \begin{itemize}
+      \item Proposed the project idea and split the work into three parts.
+      \item Implemented the BlurPool ResNet-18, the blurred-input model, and the training augmentation, with sanity checks including the stripe test.
+      \item Ran the 25-run grid in Colab and compared the setups with paired and Welch t-tests.
+      \item Made the model diagram, stripe test, and grid figures. Wrote the introduction, related work, and model-variant sections.
+    \end{itemize}
+  \item[Shared responsibilities] All three of us planned the report and slide structure together on a team call, and each of us recorded our own part of the video. Hiral combined the recordings into the final video.
 \end{description}
 
 \subsection{External Code and AI Tool Use}
 We used TorchVision's ResNet-18 implementation~\cite{resnet-implementation}. We adapted the first convolutional layer for grayscale images and set the final layer to output 10 classes.
 
-[For each AI tool, give its name and model or version
-if known, and describe the specific tasks it supported
-\cite{ai-tool}. Examples include outlining, drafting, or editing the
-report, writing or debugging code, and interpreting results. If a tool
-supported several tasks, describe each use. If your team used no external
-code or AI tools, state that explicitly.]
-
 Before training, Runling used ChatGPT to read the reference paper and to ask questions about unfamiliar concepts. During training, while writing the notebook, Runling used ChatGPT to write code that cloned our GitHub repository into Colab and downloaded the SAMPLE dataset from GitHub. ChatGPT also helped write code to save the results to CSV files. While Runling was writing the report, ChatGPT read the draft, suggested revisions, and answered questions about LaTeX formatting.
-
-\begin{figure}[htbp]
-    \centering
-    \includegraphics[width=0.8\textwidth]{../results/figures/sample-decibel-pairs-17deg.png}
-    \caption{Demo figure so you know how to add them.}
-    \label{fig:example}
-\end{figure}
 
 % Replace the sample entries with actual sources and add entries as needed.
 % Use \cite{key} wherever you discuss a source.
@@ -223,6 +287,12 @@ Accessed December 3, 2026.
 Scikit-learn Developers. \emph{Scikit-learn Documentation: confusion\_matrix}.
 Accessed December 3, 2026.
 \url{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html}.
+
+\bibitem{blurpool}
+Zhang, Richard. ``Making Convolutional Networks Shift-Invariant Again.'' Proceedings of the 36th International Conference on Machine Learning, PMLR vol. 97, 2019, pp. 7324--7334.
+
+\bibitem{liao}
+Liao, Jinrui, et al. ``A Frequency-Coupled Latent Space Facilitates Synthetic-to-Measured SAR Image Translation.'' IEEE Journal of Selected Topics in Applied Earth Observations and Remote Sensing, 2026.
 
 \end{thebibliography}
 

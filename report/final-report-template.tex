@@ -8,11 +8,13 @@
 \usepackage{booktabs}
 \usepackage[hidelinks]{hyperref}
 \usepackage{graphicx}
+\usepackage{caption}
+\captionsetup[figure]{justification=centering,singlelinecheck=false}
 
 \title{[Project Title]}
 % Add or remove names using \and to match your team.
 \author{{Runling Li} \\
-        {[Full Name of Team Member 2]} \\
+        {Hiral Arora} \\
         {[Full Name of Team Member 3]}}
 
 
@@ -59,6 +61,13 @@ To choose the number of epochs, we kept 15\% of the simulated training images fo
 
 We then trained the baseline on the full simulated training set without data augmentation. We ran it five times with seeds 0 through 4. After the last epoch of each run, we evaluated the model on both the simulated and real test sets.
 
+\par\vspace{\baselineskip}
+\noindent\textbf{Frequency Analysis and Filtering Experiments}
+\par\vspace{\baselineskip}
+We compared the frequency content of the 539 simulated and 539 real test images at $17^\circ$ elevation. For each image, we subtracted its mean brightness and applied a Hann window to reduce boundary effects before calculating the 2D FFT. We then averaged power within radial frequency bins to compare broad structures and fine details. Each vehicle class received equal weight. We examined both absolute power and normalized curves to compare their frequency balance.
+
+We used three models: plain, blurred-input, and BlurPool, each trained without data augmentation across five seeds. Each model and seed combination was tested under seven input conditions: original images, three Gaussian blur strengths, and three high-pass versions. High-pass images were obtained by subtracting the blurred image from the original while retaining negative values. This produced 105 evaluations without additional training.
+
 \subsection{Results}
 [Define any additional evaluation metrics and explain why they suit the task.
 Replace the example rows and metric headings in Table~\ref{tab:results}
@@ -80,6 +89,95 @@ or limitations where supported by the evidence.] You can also refer to Figure \r
   \end{tabular}
 \end{table}
 
+\noindent\textbf{Frequency Distribution Between Simulated and Real Images}
+
+We used FFTs to compare broad structures and fine details in both
+datasets through absolute power and normalized frequency curves.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]
+        {../results/figures/frequency_comparison.png}
+    \caption{Frequency comparison of simulated and real images.
+    The left panel shows absolute radial power, and the right shows
+    normalized spectral shape. Shading represents the middle 50\%
+    of image values.}
+    \label{fig:frequency}
+\end{figure}
+
+Figure~\ref{fig:frequency} shows that real images had roughly half
+the simulated images' low-frequency power. Their absolute middle-
+and high-frequency power was similar. After normalization, real
+images had about 2.18 times the high-band contribution. This indicates
+a difference in the balance between broad structures and fine detail,
+rather than twice as much absolute high-frequency power.
+
+\par\medskip
+\noindent\textbf{Model Sensitivity to Filtering}
+
+We evaluated three unaugmented models across five seeds on original,
+low-pass, and high-pass real images, completing 105 evaluations.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]
+        {../results/figures/filter_sensitivity.png}
+    \caption{Real-image accuracy under low-pass and high-pass filtering.
+    Points show mean accuracy across five seeds, and error bars show
+    sample standard deviation. Dotted lines indicate unfiltered
+    accuracy in the high-pass panel.}
+    \label{fig:sensitivity}
+\end{figure}
+
+Figure~\ref{fig:sensitivity} shows that mild blur produced small average
+gains of 0.85 percentage points for plain and 1.04 for BlurPool.
+However, these gains varied across seeds. Strong blur reduced mean
+accuracy to 25.42\% for plain, 30.69\% for blurred-input, and 15.29\%
+for BlurPool.
+
+High-pass accuracy remained near 10\% for all models. These signed
+residual images differed substantially from the training inputs,
+so their low accuracy does not establish that fine detail is
+unimportant. BlurPool also started with lower unfiltered accuracy,
+which limits conclusions based on its smaller accuracy drops.
+Overall, the results did not demonstrate a clear robustness
+advantage for BlurPool.
+
+\par\medskip
+\noindent\textbf{Class-Level Errors}
+
+We combined unfiltered predictions across five seeds and normalized
+each confusion-matrix row to show how each true class was classified.
+
+\begin{figure}[htbp]
+    \centering
+    \includegraphics[width=\linewidth]
+        {../results/figures/confusion_matrices.png}
+    \caption{Unfiltered confusion matrices across five seeds.
+    Rows represent true classes, and columns represent predicted
+    classes. Each row is normalized to sum to one.}
+    \label{fig:confusion}
+\end{figure}
+
+Figure~\ref{fig:confusion} shows nearly perfect simulated classification
+for the plain model, but substantial class confusion on real images.
+Across seeds, 54.83\% of predictions for true \texttt{zsu23} images
+were \texttt{btr70}. For BlurPool, 63.79\% of predictions for true
+\texttt{2s1} images were \texttt{btr70}.
+
+These patterns identify classes affected by the domain gap, but do
+not establish that frequency differences caused the errors.
+The matrices contain repeated predictions of the same test images,
+rather than five independent test sets.
+
+\subsection{Conclusion}
+Our results showed that doing well on simulated images did not guarantee good performance on real SAR images. The two datasets differed in their frequency balance, but simply removing fine detail did not consistently improve accuracy. Strong blur reduced accuracy for all three models, and we did not find a clear robustness advantage from BlurPool. This suggests that the gap is more complicated than a mismatch in fine detail alone.
+
+\subsection{Future Work}
+Our next step would be to train and test a model on high-pass images to determine whether the poor performance is a result of the residual information in the image or because the model is not used to dealing with the filtered images. Another step could be to conduct the filtering experiment on the artificial images.
+
+Another thing we want to do is to incorporate both high and low-pass images as an augmentation process to test its effects on transfer performance compared to the un-augmented and blurred input models.
+
 \section{Team Member Contributions [not counted in the page budget]}
 % List every team member using the same full name as in the author line.
 \begin{description}
@@ -91,7 +189,14 @@ or limitations where supported by the evidence.] You can also refer to Figure \r
       \item Ran the epoch pilot and trained the plain ResNet-18 baseline from scratch in Colab across five seeds, using single-channel inputs.
       \item Reported baseline accuracy on both test sets and calculated the sim-to-real gap. Logged each run in the baseline notebook and results CSV.
     \end{itemize}
-  \item[{[Full Name of Team Member 2]}] [Describe this member's specific contributions.]
+  \item[{Hiral Arora}]
+    \leavevmode\newline
+    \begin{itemize}
+      \item Compared the frequency content of simulated and real test images using 2D FFTs and radial power spectra. Prepared the frequency comparison plots.
+      \item Implemented and checked Gaussian low-pass and signed high-pass filters. Visualized their effects on simulated and real images.
+      \item Evaluated the plain, blurred-input, and BlurPool models across five seeds under seven input conditions, completing 105 evaluations. Saved the results and plotted accuracy against filter strength.
+      \item Created confusion matrices to examine class-level errors.
+    \end{itemize}
   \item[{[Full Name of Team Member 3]}] [Describe this member's specific contributions.]
   \item[Shared responsibilities] [Identify work done jointly and who participated.]
 \end{description}
@@ -130,6 +235,21 @@ Before training, Runling used ChatGPT to read the reference paper and to ask que
   \bibitem{ai-tool}
   OpenAI. \emph{ChatGPT (GPT-6.2 Sol)}. December 3, 2026.
   \url{https://openai.com}.
+  \bibitem{numpy-hann}
+NumPy Developers. \emph{NumPy Documentation: numpy.hanning}.
+Accessed December 3, 2026.
+\url{https://numpy.org/doc/stable/reference/generated/numpy.hanning.html}.
+
+\bibitem{matplotlib-errorbar}
+Matplotlib Developers. \emph{Matplotlib Documentation: matplotlib.pyplot.errorbar}.
+Accessed December 3, 2026.
+\url{https://matplotlib.org/stable/api/_as_gen/matplotlib.pyplot.errorbar.html}.
+
+\bibitem{sklearn-confusion}
+Scikit-learn Developers. \emph{Scikit-learn Documentation: confusion\_matrix}.
+Accessed December 3, 2026.
+\url{https://scikit-learn.org/stable/modules/generated/sklearn.metrics.confusion_matrix.html}.
+
 \end{thebibliography}
 
 \end{document}

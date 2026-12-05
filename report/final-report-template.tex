@@ -254,9 +254,11 @@ Another thing we want to do is to incorporate both high and low-pass images as a
 \end{description}
 
 \subsection{External Code and AI Tool Use}
-We used TorchVision's ResNet-18 implementation~\cite{resnet-implementation}. We adapted the first convolutional layer for grayscale images and set the final layer to output 10 classes.
+We used TorchVision's ResNet-18 implementation~\cite{resnet-implementation}. We adapted the first convolutional layer for grayscale images and set the final layer to output 10 classes. For the frequency analysis, we used NumPy's Hann window~\cite{numpy-hann} to taper images before the FFT, Matplotlib's error bar plots~\cite{matplotlib-errorbar}, and scikit-learn's confusion matrix~\cite{sklearn-confusion}.
 
-Before training, Runling used ChatGPT to read the reference paper and to ask questions about unfamiliar concepts. During training, while writing the notebook, Runling used ChatGPT to write code that cloned our GitHub repository into Colab and downloaded the SAMPLE dataset from GitHub. ChatGPT also helped write code to save the results to CSV files. While Runling was writing the report, ChatGPT read the draft, suggested revisions, and answered questions about LaTeX formatting.
+Before training, we used ChatGPT~\cite{ai-tool} to read the reference paper and to ask questions about unfamiliar concepts. While writing the baseline notebook, we used ChatGPT to write code that cloned our GitHub repository into Colab and downloaded the SAMPLE dataset from GitHub. ChatGPT also helped write code to save the results to CSV files, and it read our draft, suggested revisions, and answered questions about LaTeX formatting.
+
+For the model variants, we used an AI assistant to write and debug the BlurPool, blurred-input, and augmentation code, the sanity checks, and the grid notebook. It also ran the grid in Colab, ran the t-tests, made the model-variant figures, found the Liao et al. paper, and helped interpret the results. It drafted parts of the report, and we edited them.
 
 % Replace the sample entries with actual sources and add entries as needed.
 % Use \cite{key} wherever you discuss a source.
